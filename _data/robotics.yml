@@ -789,3 +789,12 @@ concepts:
   - kernel
   - layer
   - backbone
+- id: relu
+  area: cnn
+  term: ReLU
+  short: A function that turns negative numbers into zero and keeps positive numbers as they are.
+  more: 'ReLU(x) = max(0, x), so -1.56 becomes 0 and 1.56 stays 1.56. It is what makes the network non-linear: without it, stacked layers would collapse into one. In CNN Explainer, relu_1_1 follows conv_1_1.'
+  links:
+  - neuron
+  - activation-map
+  - small-kernels
