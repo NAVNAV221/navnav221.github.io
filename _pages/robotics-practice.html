@@ -1,0 +1,16 @@
+---
+permalink: "/learn/robotics/practice/"
+layout: page
+title: "Practise: robotics concepts"
+subtitle: Ten quick questions from the robotics knowledge map. Missed ones come back sooner.
+share-title: "Practise robot-learning concepts"
+share-description: "A short quiz of flashcards and multiple-choice questions on robot-learning concepts, from servo motors to ACT policies. Progress is saved in your browser."
+css: ["/assets/css/robotics.css"]
+js: ["/assets/js/robotics.js"]
+---
+
+<div id="rk-quiz" class="rk-quiz"><p class="rk-empty">Loading questions…</p></div>
+
+<p class="rk-note">Your progress is saved in this browser only. <a href="/learn/robotics/">Back to the map</a>.</p>
+
+<script>window.ROBOTICS = {{ site.data.robotics | jsonify }};</script>

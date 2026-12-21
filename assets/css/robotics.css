@@ -1,0 +1,72 @@
+/* Robotics knowledge map (/learn/robotics/) and its practice page. */
+
+.rk-hw { --c: #1663a8; }
+.rk-rec { --c: #c25400; }
+.rk-data { --c: #0e8174; }
+.rk-act { --c: #6a46c9; }
+.rk-train { --c: #b8106b; }
+.rk-use { --c: #7a5d00; }
+.rk-cnn { --c: #a3361f; }
+
+.rk-bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.5rem 0 1rem; }
+.rk-bar input { flex: 1 1 220px; min-width: 0; font-size: 16px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; min-height: 44px; }
+.rk-btn, .rk-quiz button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #404040; font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; }
+.rk-btn:hover { text-decoration: none; background: #f3f3f3; }
+.rk-pri { background: #008aff !important; border-color: #008aff !important; color: #fff !important; }
+
+.rk-mapwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.rk-map { position: relative; }
+#rk-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+.rk-area { background: #f5f7f9; border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 10px; }
+.rk-area h3 { font-size: 1.05rem; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rk-area h3 small { font-weight: 400; color: #777; font-size: 0.85rem; }
+.rk-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; background: var(--c); }
+.rk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk-chip { position: relative; z-index: 1; border: 1.5px solid var(--c); background: #fff; color: #333; border-radius: 18px; padding: 5px 12px; font-size: 14px; cursor: pointer; min-height: 36px; transition: opacity .15s; }
+.rk-chip.sel { background: var(--c); color: #fff; font-weight: 600; z-index: 3; }
+.rk-chip.lk { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); z-index: 3; }
+.rk-map.focus .rk-chip:not(.sel):not(.lk) { opacity: .3; }
+.rk-chip.hide { display: none; }
+.rk-chip .m { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 6px; vertical-align: middle; background: #ddd; }
+.rk-chip .m.b2, .rk-chip .m.b3 { background: #ff9a3c; }
+.rk-chip .m.b4, .rk-chip .m.b5 { background: #19a974; }
+
+.rk-detail { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
+.rk-detail h2 { margin-top: 0; font-size: 1.5rem; }
+.rk-detail .tag { font-size: 13px; font-weight: 600; color: var(--c); }
+.rk-detail .short { font-size: 1.1rem; font-weight: 600; }
+.rk-detail .links { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.rk-empty, .rk-note { color: #777; }
+
+.rk-gloss h4 { margin-top: 1.5rem; }
+.rk-gloss dt { margin-top: .6rem; }
+.rk-gloss dd { margin-left: 0; }
+
+.rk-quiz .card { background: #f5f7f9; border-radius: 14px; padding: 20px; }
+.rk-quiz .kind { font-size: 13px; font-weight: 600; color: #777; }
+.rk-quiz .prompt { font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin: 6px 0 16px; }
+.rk-quiz .prog { height: 8px; border-radius: 4px; background: #e2e2e2; overflow: hidden; margin: 8px 0 14px; }
+.rk-quiz .prog i { display: block; height: 100%; background: #008aff; }
+.rk-quiz .opts { display: grid; gap: 8px; }
+.rk-quiz .opts button { text-align: left; font-weight: 500; line-height: 1.35; padding: 12px 14px; min-height: 52px; }
+.rk-quiz .opts button.right { border-color: #19a974; background: #e3f6ee; }
+.rk-quiz .opts button.wrong { border-color: #d0442b; background: #fbe7e3; }
+.rk-quiz .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.rk-quiz .ok { color: #11806a; font-weight: 700; }
+.rk-quiz .no { color: #c8371e; font-weight: 700; }
+.rk-mast { display: grid; gap: 8px; margin-top: 20px; }
+.rk-mrow { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3em; gap: 10px; align-items: center; font-size: 15px; }
+.rk-mrow .t { height: 12px; border-radius: 6px; background: #e2e2e2; overflow: hidden; }
+.rk-mrow .t i { display: block; height: 100%; background: var(--c); }
+@media (max-width: 520px) {
+  .rk-mrow { grid-template-columns: minmax(0, 1fr) 3em; }
+  .rk-mrow .t { grid-column: 1 / -1; grid-row: 2; }
+}
+.rk-chip:focus-visible, .rk-quiz button:focus-visible, .rk-btn:focus-visible { outline: 3px solid #008aff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rk-chip { transition: none; } }
+
+/* Keep the selected concept in view while scrolling the map. */
+.rk-detail { position: sticky; bottom: 8px; z-index: 5; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.12); max-height: 45vh; overflow: auto; }
+
+.rk-idea { border-left: 4px solid #008aff; padding: 4px 0 4px 16px; margin: 1rem 0 1.5rem; }
+.rk-idea h4 { margin: 0 0 .2rem; }

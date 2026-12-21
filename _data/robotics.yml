@@ -1,0 +1,791 @@
+# Robotics knowledge map: the concepts behind /learn/robotics/.
+# To add a concept, copy one entry and change it:
+#   id:    short-kebab-name, unique
+#   area:  one of the area ids below
+#   term:  the name shown on the map
+#   short: one line, in my own words (this is what the quiz asks about)
+#   more:  optional, two or three sentences with a real example
+#   links: ids of concepts it connects to (links work both ways)
+areas:
+- id: hw
+  name: The arms
+  sub: motors, wiring, calibration
+- id: rec
+  name: Recording data
+  sub: teleoperation, datasets
+- id: data
+  name: What the model sees
+  sub: features, normalisation
+- id: act
+  name: Policy and ACT
+  sub: what the network is
+- id: train
+  name: Training
+  sub: how it learns
+- id: use
+  name: Testing and running
+  sub: is it any good, the robot loop
+- id: cnn
+  name: How a CNN sees
+  sub: kernels, layers, parameters
+ideas:
+- title: A router between a cheap and an expensive policy
+  status: Idea, with a first test on my own model
+  thesis: Run a cheap fast policy (ACT or SmolVLA) by default and call a big one (pi0 or GR00T) only when the cheap one is likely to fail. Predict the chance of failure, then decide with costs.
+  evidence: 'On my ACT trained on one episode and tested on another, moments where its recent chunks disagreed most (top 20%) had 14.8° average error, against 11.3° the rest of the time (rank correlation 0.28). A real but weak signal from one episode.'
+  related:
+  - title: 'VLA Handover (2026): SmolVLA on the robot, pi0.5 on a server, switch when failure is predicted'
+    url: https://arxiv.org/abs/2611.08987
+  - title: 'SWAP (2026): step-by-step routing between VLA policies'
+    url: https://arxiv.org/abs/2610.06926
+  - title: 'DeeR-VLA (NeurIPS 2024): stop early when the actions agree'
+    url: https://arxiv.org/abs/2411.02359
+  - title: 'Robots That Ask For Help (CoRL 2023): conformal prediction for when to ask'
+    url: https://arxiv.org/abs/2307.01928
+- title: A smaller model can do almost as well
+  status: Idea, with a first test on my own model
+  thesis: Most of a policy's 18.7 million values don't need 32 bits of precision. A compressed, less perfect model should give about the same results on the arm.
+  evidence: 'Rounding every value of my ACT to 8 bits (4× smaller) left its error unchanged (2.0°); 4 bits (8× smaller) gave 2.6°. Setting half of the values to 0 without retraining broke it (8.5°). So fewer digits works, deleting values needs retraining.'
+  related:
+  - title: 'SQIL (2025): 4-bit OpenVLA with about the same success rate'
+    url: https://arxiv.org/abs/2505.15304
+  - title: 'ActQuant (2026): 3-bit OpenVLA-OFT, 14.3 GB down to 2.7 GB'
+    url: https://arxiv.org/abs/2605.24011
+concepts:
+- id: leader-arm
+  area: hw
+  term: Leader arm
+  short: The black arm I move by hand. Its joint angles become the commands.
+  more: 'Its only job is to be read: its motors act as angle sensors with torque off. Its motors have different gear ratios so each joint feels right in the hand. In a dataset, the leader''s angles are saved as the action.'
+  links:
+  - follower-arm
+  - teleoperation
+  - action
+  - gear-ratio
+- id: follower-arm
+  area: hw
+  term: Follower arm
+  short: The white arm that moves on its own, copying the leader or obeying the policy.
+  more: Its 6 motors (12V, C047) are powered and receive target angles. Its measured angles are saved as the state. Later, a trained policy drives it instead of the leader.
+  links:
+  - leader-arm
+  - state
+  - servo-motor
+  - policy
+- id: servo-motor
+  area: hw
+  term: Servo motor (STS3215)
+  short: A motor with a built-in angle sensor that goes to the angle it's told.
+  more: Each joint is one servo. You send a target position; it reports its present position, voltage and temperature. Positions are raw numbers from 0 to 4095 for one full turn.
+  links:
+  - motor-id
+  - serial-bus
+  - raw-position
+  - torque
+- id: motor-id
+  area: hw
+  term: Motor ID
+  short: The number (1 to 6) that tells a motor which commands are for it.
+  more: All motors on an arm share the same wires, so each command carries an ID. New motors all have the same ID, so they're set one at a time with lerobot-setup-motors. It's stored in the motor's memory (EEPROM).
+  links:
+  - serial-bus
+  - servo-motor
+- id: serial-bus
+  area: hw
+  term: Serial bus
+  short: One shared 3-wire chain that connects all 6 motors of an arm.
+  more: Every motor hears every message; the ID picks who answers. That's why one loose cable near motor 1 can cut off the whole chain, as in my 'motor timeout' error.
+  links:
+  - motor-id
+  - driver-board
+- id: driver-board
+  area: hw
+  term: Driver board
+  short: Translates between the Mac (USB) and the motors (TTL serial), and feeds them power.
+  more: 'One per arm. USB-C makes the port appear; the adapter in the green terminal powers the motors: 12V for the follower only, 5V for the leader.'
+  links:
+  - port
+  - serial-bus
+- id: port
+  area: hw
+  term: Port
+  short: The name macOS gives a board, like /dev/tty.usbmodem…, so LeRobot knows which arm is which.
+  more: Each board has its own fixed name, from its serial number. Find it with lerobot-find-port by unplugging the board and seeing which one disappears.
+  links:
+  - driver-board
+- id: gear-ratio
+  area: hw
+  term: Gear ratio
+  short: 'How much the motor''s gearbox slows it down: more reduction = stiffer, stronger, harder to turn by hand.'
+  more: On my leader arm, the 1/345 motor holds the shoulder against gravity and the light 1/147 ones sit on the wrist and gripper so fingers turn them easily.
+  links:
+  - leader-arm
+  - servo-motor
+- id: calibration
+  area: hw
+  term: Calibration
+  short: Teaching LeRobot where each joint's centre and limits are, so leader and follower angles mean the same thing.
+  more: 'Two steps: hold the middle pose, then move every joint end to end. The result is a file per arm. A bad middle pose made my follower''s claw spin round.'
+  links:
+  - middle-pose
+  - homing-offset
+  - raw-position
+  - degrees
+- id: middle-pose
+  area: hw
+  term: Middle pose
+  short: The pose held at the start of calibration; each motor's reading is shifted so this pose reads 2047, half a turn.
+  more: Upper arm up, forearm level, wrist straight and not twisted, gripper half open. If the wrist is twisted here, its working range ends up near the 0/4095 edge.
+  links:
+  - calibration
+  - wrap-around
+- id: raw-position
+  area: hw
+  term: Raw position (0–4095)
+  short: 'What the motor''s sensor actually reports: 4096 steps per turn.'
+  more: Calibration converts raw steps into degrees, with 0° at the middle of each joint's recorded range. A small script that prints them live is the quickest way to check which motor is which.
+  links:
+  - servo-motor
+  - calibration
+  - wrap-around
+  - degrees
+- id: wrap-around
+  area: hw
+  term: Wrap-around
+  short: When a reading jumps from 4095 to 0 (or +180° to −180°) as a joint crosses the edge of one turn.
+  more: My leader's wrist_roll rested only about 20° from that edge, so a small tilt made the follower spin the long way round. Fixed by recalibrating with a straight wrist.
+  links:
+  - raw-position
+  - middle-pose
+- id: homing-offset
+  area: hw
+  term: Homing offset
+  short: The number calibration stores to shift a motor's raw reading so the middle pose reads 2047, half a turn.
+  more: 'My follower''s wrist_roll offset went from −1961 to −157 after recalibrating: its centre had been about 160° off.'
+  links:
+  - calibration
+  - raw-position
+- id: torque
+  area: hw
+  term: Torque on / off
+  short: 'On: the motor holds or moves to its target. Off: it goes limp and can be turned by hand.'
+  more: 'The leader runs with torque off so it can be moved by hand. When teleop stops, the follower''s torque turns off and a raised arm drops: hold it first.'
+  links:
+  - servo-motor
+  - follower-arm
+- id: degrees
+  area: hw
+  term: Joint angles in degrees
+  short: 'The 6 numbers LeRobot uses for an arm''s pose: shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper.'
+  more: 'degrees = (steps - middle of the recorded range) × 360 / 4095. So 0° is the middle of the range swept in calibration, not the middle pose: on my follower the middle pose reads -16° on shoulder_pan and +27° on wrist_flex. The gripper is the exception: 0 to 100% of its range. Both the state and the action are 6 such numbers.'
+  links:
+  - state
+  - action
+  - calibration
+- id: teleoperation
+  area: rec
+  term: Teleoperation
+  short: 'Driving the follower by moving the leader: the follower copies the leader 30 times a second.'
+  more: lerobot-teleoperate reads the leader's angles and sends them to the follower. Recording is teleoperation plus saving everything to disk.
+  links:
+  - leader-arm
+  - follower-arm
+  - recording
+- id: recording
+  area: rec
+  term: Recording (lerobot-record)
+  short: Teleoperating while saving images, state and action every frame into a dataset.
+  more: 'You choose the task, number of episodes, episode length and reset time. My test run: 2 episodes × 30 s, 1,800 frames, no missed frames.'
+  links:
+  - teleoperation
+  - dataset
+  - episode
+  - task
+- id: dataset
+  area: rec
+  term: Dataset (LeRobotDataset)
+  short: 'All the recordings in one folder: a table of frames, a video per camera, and a meta/ folder.'
+  more: meta/ holds info.json (the features and fps), stats.json and the episode list. LeRobotDataset reads it all; dataset[i] gives one frame with its video already decoded.
+  links:
+  - episode
+  - frame
+  - feature
+  - stats
+- id: episode
+  area: rec
+  term: Episode
+  short: One attempt at the task, from start to end. Mine are 30 s = 900 frames each.
+  more: Between episodes there's a reset time to put the object back. A policy needs many episodes with variety (about 50) to learn the task rather than memorise it.
+  links:
+  - dataset
+  - frame
+  - generalisation
+- id: frame
+  area: rec
+  term: Frame
+  short: 'One row of the dataset: one image, one state, one action, taken at the same moment.'
+  more: At 30 fps, frames are 1/30 s apart. Each frame becomes one training example.
+  links:
+  - episode
+  - fps
+  - training-example
+- id: fps
+  area: rec
+  term: FPS (control rate)
+  short: 'Frames per second. Mine is 30: the robot reads and acts 30 times a second.'
+  more: 'It sets the time between actions: 30 actions = 1 second, which is why chunk_size 30 means a one-second plan.'
+  links:
+  - frame
+  - action-chunk
+- id: task
+  area: rec
+  term: Task
+  short: A sentence describing what the episode is for, like 'Pick up the object and put it on the target'.
+  more: ACT ignores it (it learns one task per model). Language-conditioned policies, like VLAs, read it to choose what to do.
+  links:
+  - recording
+  - act
+- id: camera
+  area: rec
+  term: Wrist camera
+  short: The camera taped on the follower's wrist; its image is part of every observation.
+  more: Recorded at 1280×720, 30 fps; the notebook shrinks it to 144×256. It's named observation.images.wrist in the dataset.
+  links:
+  - observation
+  - feature
+- id: stats
+  area: rec
+  term: stats.json
+  short: The dataset's mean, std, min and max for every feature, computed while recording.
+  more: Normalisation uses these numbers, and they're saved inside the checkpoint so the robot uses exactly the same scale as training.
+  links:
+  - normalisation
+  - dataset
+  - checkpoint
+- id: feature
+  area: data
+  term: Feature
+  short: 'A named kind of data in the dataset, with a type and shape: e.g. ''action'', 6 numbers.'
+  more: 'My features: observation.state (6), observation.images.wrist (3×720×1280), action (6). The policy''s config lists input_features (STATE, VISUAL) and output_features (ACTION). In ML generally, ''feature'' also means any number that describes the input, like the 256 numbers per token.'
+  links:
+  - observation
+  - state
+  - action
+  - dataset
+  - token
+- id: observation
+  area: data
+  term: Observation
+  short: 'Everything the policy gets to look at in one moment: the image(s) plus the state.'
+  more: It's the policy's input. ACT sees only the current observation, no history (n_obs_steps = 1).
+  links:
+  - state
+  - camera
+  - policy
+- id: state
+  area: data
+  term: State
+  short: 'Where the robot is now: the follower''s 6 measured joint angles.'
+  more: Saved as observation.state. My follower's wrist_roll barely moved, so its state was almost constant.
+  links:
+  - observation
+  - follower-arm
+  - action
+- id: action
+  area: data
+  term: Action
+  short: 'Where the robot should go next: 6 target joint angles.'
+  more: While recording, it's the leader's angles (what I commanded). After training, it's what the policy outputs. The follower lags a little, so action and state differ by a few degrees.
+  links:
+  - state
+  - leader-arm
+  - policy
+  - action-chunk
+- id: normalisation
+  area: data
+  term: Normalisation
+  short: Rescaling every number to (x − mean) / std so all joints are on a similar scale, about −2 to 2.
+  more: Networks learn badly when one input spans 200° and another 20°. Undo it with x = n × std + mean. A tiny std (wrist_roll's 0.3°) makes small noise look huge.
+  links:
+  - stats
+  - preprocessor
+  - postprocessor
+- id: preprocessor
+  area: data
+  term: Preprocessor
+  short: 'The pipeline applied to inputs before the network: add batch dimension, move to GPU, normalise.'
+  more: Made by make_pre_post_processors and saved in the checkpoint. The same one is used in training and on the robot.
+  links:
+  - normalisation
+  - postprocessor
+  - checkpoint
+- id: postprocessor
+  area: data
+  term: Postprocessor
+  short: Turns the network's normalised output back into degrees and moves it back to the CPU.
+  more: Without it, the robot would receive numbers like 2.08 instead of −30°.
+  links:
+  - normalisation
+  - preprocessor
+  - action
+- id: policy
+  area: act
+  term: Policy
+  short: 'The decision-maker: observation in, action out. While recording, I was the policy.'
+  more: It doesn't plan or remember; it answers from the present moment. Training replaces me with a network (ACTPolicy) that copies my answers.
+  links:
+  - observation
+  - action
+  - imitation-learning
+  - act
+- id: imitation-learning
+  area: act
+  term: Imitation learning
+  short: 'Learning a policy by copying demonstrations: ''in a situation like this, the human did that''.'
+  more: 'Also called behaviour cloning. No reward, no notion of success: only how close the guess is to what the human did.'
+  links:
+  - policy
+  - training-example
+  - loss
+- id: act
+  area: act
+  term: ACT
+  short: 'Action Chunking with Transformers: a policy that looks at camera + state and predicts the next chunk of actions.'
+  more: 'Made for low-cost arms like the SO-101 (it comes from the ALOHA project). Inside: a ResNet18 backbone, a transformer encoder and decoder, and a training-only VAE.'
+  links:
+  - action-chunk
+  - backbone
+  - encoder
+  - decoder
+  - vae
+- id: action-chunk
+  area: act
+  term: Action chunk
+  short: 'The next K actions predicted in one go. Mine: K = 30, one second of movement.'
+  more: 'Fewer decisions means fewer chances to drift, smoother motion, and a consistent plan through pauses where one frame is ambiguous. Cost: the robot doesn''t react to anything new until the next chunk.'
+  links:
+  - chunk-size
+  - n-action-steps
+  - action-queue
+  - compounding-errors
+- id: chunk-size
+  area: act
+  term: chunk_size
+  short: 'How many future actions the network predicts per call (K). Mine: 30; LeRobot''s default: 100.'
+  more: Longer chunks plan further ahead but react slower and are harder to learn from little data.
+  links:
+  - action-chunk
+  - n-action-steps
+- id: n-action-steps
+  area: act
+  term: n_action_steps
+  short: How many actions of each chunk are actually played before the network runs again.
+  more: Equal to chunk_size (30) means the network runs once a second. A smaller value replans more often and reacts faster.
+  links:
+  - chunk-size
+  - action-queue
+  - select-action
+- id: action-queue
+  area: act
+  term: Action queue
+  short: The list of actions waiting to be played; refilled with a new chunk when empty.
+  more: select_action takes one action from it each tick. In a 30-second episode with 30-action chunks, the network runs only 30 times.
+  links:
+  - select-action
+  - n-action-steps
+  - action-chunk
+- id: temporal-ensembling
+  area: act
+  term: Temporal ensembling
+  short: Run the network every frame and send the weighted average of what the last 30 chunks each predicted for this moment.
+  more: 'Never blind for more than one frame, and smoother than switching to each new chunk. The averaging weights are exp(-coeff × i), oldest first, from a formula, not learned. On one frame of mine, shoulder_lift: average -22.1°, newest chunk alone -25.4°, what I actually did -27.1°. Smooth, but it can lag. Settings: n_action_steps = 1, temporal_ensemble_coeff = 0.01.'
+  links:
+  - action-chunk
+  - n-action-steps
+  - network-call
+- id: network-call
+  area: act
+  term: Network call
+  short: One run of the trained network, predict_action_chunk(observation). One picture and 6 joint angles in, a 30 × 6 table of target angles out.
+  more: About 4.4 ms on my Mac's GPU, so running it every frame (33 ms) is affordable. With n_action_steps = 30 it runs once a second.
+  links:
+  - action-chunk
+  - observation
+  - select-action
+  - mps
+- id: backbone
+  area: act
+  term: Backbone (ResNet18)
+  short: The image network that turns the camera picture into a grid of feature vectors.
+  more: My 144×256 image becomes a 5×8 grid, i.e. 40 image tokens. It starts from ImageNet weights, so it already knows edges and shapes.
+  links:
+  - pretrained
+  - token
+  - camera
+- id: pretrained
+  area: act
+  term: Pretrained weights (ImageNet)
+  short: Starting from a network already trained on millions of photos instead of random numbers.
+  more: Only ACT's backbone is pretrained. It's why ACT can learn from a few dozen episodes instead of thousands.
+  links:
+  - backbone
+  - training-step
+- id: token
+  area: act
+  term: Token
+  short: One vector of numbers (256 in my model) that the transformer treats as one item.
+  more: 'My encoder sees 42 tokens: 1 latent z, 1 state, 40 image patches. Each image token describes one patch of the picture.'
+  links:
+  - encoder
+  - backbone
+  - feature
+- id: encoder
+  area: act
+  term: Transformer encoder
+  short: Layers that let all 42 tokens look at each other and mix their information.
+  more: After 4 layers, each image token knows about the whole picture and the state. Its output is what the decoder reads.
+  links:
+  - token
+  - decoder
+  - attention
+- id: decoder
+  area: act
+  term: Transformer decoder
+  short: 'Writes the 30 actions: one output slot per future step, each reading the encoder''s tokens.'
+  more: Each of the 30 slots becomes a 256-number vector, which the action head turns into 6 angles.
+  links:
+  - encoder
+  - attention
+  - action-head
+- id: attention
+  area: act
+  term: Cross-attention
+  short: How each action step decides which tokens (image patches, state) to read from.
+  more: Visualised in notebook section 6 as heatmaps over the image. With 2 episodes, the patterns aren't evidence of real understanding.
+  links:
+  - decoder
+  - encoder
+  - token
+- id: action-head
+  area: act
+  term: Action head
+  short: 'The last layer: Linear(256 → 6), turning one decoder vector into 6 normalised joint values.'
+  more: Its output goes through the postprocessor to become degrees.
+  links:
+  - decoder
+  - postprocessor
+- id: vae
+  area: act
+  term: VAE and latent z
+  short: A training-only helper that sums up 'which way of doing it' a demonstration used, as 32 numbers (z).
+  more: Humans do the same task in slightly different ways; z lets the model separate those styles instead of averaging them. On the robot it's switched off and z = 0. Trained with the KL loss.
+  links:
+  - kl-loss
+  - act
+- id: training-example
+  area: train
+  term: Training example
+  short: 'A question and its answer: (image, state) of one frame → the next 30 recorded actions.'
+  more: 1,800 frames give 1,800 overlapping examples. Near an episode's end, missing actions are padded and marked with action_is_pad.
+  links:
+  - frame
+  - action-chunk
+  - action-is-pad
+  - batch
+- id: action-is-pad
+  area: train
+  term: action_is_pad
+  short: Marks the made-up actions past the end of an episode so the loss ignores them.
+  more: 10 frames from the end of an episode, 20 of the 30 target actions don't exist; they're filled with copies and flagged.
+  links:
+  - training-example
+  - loss
+- id: batch
+  area: train
+  term: Batch
+  short: A handful of examples (16 in the notebook) processed together in one training step.
+  more: Averaging the error over several examples gives a steadier direction to adjust the weights.
+  links:
+  - training-example
+  - training-step
+- id: training-step
+  area: train
+  term: Training step
+  short: Guess, measure the error, adjust every weight a little. Repeated 1,500 times.
+  more: 'One step: batch → preprocess → network → loss → backpropagation → optimiser update. My run: 1,500 steps in 51 s on a MacBook''s GPU.'
+  links:
+  - batch
+  - loss
+  - optimizer
+  - weights
+- id: weights
+  area: train
+  term: Weights (parameters)
+  short: The numbers the network learns in training (also called parameters), including kernel values and biases.
+  more: They're what model.safetensors stores. My ACT has 18,737,926 of them; AlexNet has about 61 million. Same weights + same input = same output, every time.
+  links:
+  - training-step
+  - checkpoint
+- id: loss
+  area: train
+  term: Loss
+  short: One number saying how wrong the guesses are. Training pushes it down.
+  more: ACT's loss = L1 loss + 10 × KL loss. It's measured in normalised units, not degrees.
+  links:
+  - l1-loss
+  - kl-loss
+  - training-step
+- id: l1-loss
+  area: train
+  term: L1 loss
+  short: Average absolute difference between predicted and recorded actions.
+  more: 'Mine went from 0.888 to 0.107: about a tenth of a standard deviation off, on episodes it trained on.'
+  links:
+  - loss
+  - normalisation
+- id: kl-loss
+  area: train
+  term: KL loss (kld)
+  short: Keeps the VAE's latent z tidy, close to a standard bell curve, so z = 0 is a sensible default on the robot.
+  more: Mine went from 7.95 to 0.016. Training-only; safe to ignore at first.
+  links:
+  - vae
+  - loss
+- id: optimizer
+  area: train
+  term: Optimiser (AdamW) and learning rate
+  short: The rule for how much to change each weight per step; the learning rate sets the step size.
+  more: 'Too big: training jumps around. Too small: it barely learns. The notebook uses 1e-4 with a warm-up and cool-down (OneCycle).'
+  links:
+  - training-step
+  - weights
+- id: checkpoint
+  area: train
+  term: Checkpoint
+  short: 'The saved folder of a trained policy: config.json, model.safetensors and the two processors.'
+  more: 'Everything needed to run it again: ACTPolicy.from_pretrained(folder). lerobot-train saves one under checkpoints/last/pretrained_model.'
+  links:
+  - weights
+  - preprocessor
+  - postprocessor
+  - stats
+- id: mps
+  area: train
+  term: MPS (Mac GPU)
+  short: Apple's GPU backend for PyTorch; device='mps' makes training run on a Mac's graphics chip.
+  more: Much faster than the CPU. On NVIDIA machines the equivalent is 'cuda'.
+  links:
+  - training-step
+- id: vla
+  area: act
+  term: VLA (vision-language-action model)
+  short: 'A policy that reads the task sentence as well as the camera. ACT only maps picture + joint positions to joint positions; a VLA knows what a screwdriver is.'
+  more: It starts from a pretrained vision-language model and is then trained on robot demonstrations to output action chunks. Bigger and slower than ACT; worth it for many tasks or changing instructions, often not for one specific task. Examples in LeRobot - SmolVLA, pi0, GR00T.
+  links:
+  - act
+  - policy
+  - task
+  - pretrained
+- id: quantization
+  area: use
+  term: Quantization
+  short: Storing each of the model's values with fewer bits, so the file is smaller and runs faster.
+  more: My ACT at 8 bits (4× smaller) kept the same 2.0° error; at 4 bits, 2.6°; at 2 bits it broke (20°). Deleting values instead (pruning) broke it at 50% without retraining.
+  links:
+  - weights
+  - checkpoint
+- id: policy-router
+  area: use
+  term: Policy router
+  short: A rule that uses a cheap policy by default and switches to an expensive one when the cheap one is likely to fail.
+  more: 'Two steps: predict the chance of failure (from signals like chunk disagreement), then decide with costs. VLA Handover (2026) does this with SmolVLA and pi0.5.'
+  links:
+  - vla
+  - temporal-ensembling
+  - action-chunk
+- id: memorisation
+  area: use
+  term: Memorisation (overfitting)
+  short: Doing very well on the episodes it trained on, by remembering them rather than learning the task.
+  more: 'My model trained on both episodes: 2.0° error on an episode it had seen. That number says nothing about a new episode.'
+  links:
+  - generalisation
+  - held-out-test
+- id: generalisation
+  area: use
+  term: Generalisation
+  short: 'Doing well in situations it has never seen: a new object position, new lighting.'
+  more: 'Needs varied data: about 50 episodes with the object moved around. My model trained on one episode: 12.2° on a new one.'
+  links:
+  - memorisation
+  - held-out-test
+  - episode
+- id: held-out-test
+  area: use
+  term: Held-out test
+  short: Testing on episodes kept out of training, to measure generalisation honestly.
+  more: 'In the notebook: TRAIN_EPISODES = [0], TEST_EPISODE = 1.'
+  links:
+  - generalisation
+  - baseline
+- id: baseline
+  area: use
+  term: Baseline (hold still)
+  short: 'The simplest possible policy, used to tell whether a number is good: predict the current angles for the whole second.'
+  more: 'Hold still: 8.8°. Model B: 12.2°. A policy that loses to doing nothing hasn''t learned the task.'
+  links:
+  - held-out-test
+- id: open-loop
+  area: use
+  term: Open-loop replay
+  short: Feeding recorded observations through the policy, whatever it outputs. The arm isn't involved.
+  more: 'Safe and easy to measure, but optimistic: the pictures never reflect the policy''s own mistakes.'
+  links:
+  - closed-loop
+  - compounding-errors
+- id: closed-loop
+  area: use
+  term: Closed loop
+  short: 'The real thing: the policy''s actions move the arm, and the next picture shows the result.'
+  more: Mistakes change what the policy sees next, so errors can grow. That's the only test that really counts.
+  links:
+  - open-loop
+  - compounding-errors
+  - select-action
+- id: compounding-errors
+  area: use
+  term: Compounding errors
+  short: A small mistake leads to an unfamiliar situation, which leads to a bigger mistake, and so on.
+  more: 'The main weakness of imitation learning. Action chunks reduce it: 30× fewer decisions means 30× fewer chances to drift.'
+  links:
+  - closed-loop
+  - action-chunk
+  - imitation-learning
+- id: select-action
+  area: use
+  term: select_action
+  short: 'What the robot loop calls every tick: returns one action, running the network only when the queue is empty.'
+  more: 'The loop: read camera and joints → preprocess → select_action → postprocess → send to motors. Call policy.reset() at the start of each episode to empty the queue.'
+  links:
+  - action-queue
+  - predict-action-chunk
+  - closed-loop
+- id: predict-action-chunk
+  area: use
+  term: predict_action_chunk
+  short: Runs the network once and returns the whole chunk of 30 actions.
+  more: Used in the notebook to measure errors and plot chunks; select_action calls it under the hood.
+  links:
+  - select-action
+  - action-chunk
+- id: cnn
+  area: cnn
+  term: CNN (convolutional neural network)
+  short: A neural network for images that finds patterns by sliding small learned kernels over the picture.
+  more: My ACT's backbone, ResNet18, is a CNN with 11.2 million parameters. It turns my 144×256 frame into feature maps.
+  links:
+  - backbone
+  - kernel
+  - layer
+- id: tensor
+  area: cnn
+  term: Tensor
+  short: An n-dimensional array of numbers. A matrix is the 2-D case.
+  more: One camera frame of mine is a 3 × 144 × 256 tensor; a batch of 16 frames is 16 × 3 × 144 × 256.
+  links:
+  - frame
+  - batch
+- id: neuron
+  area: cnn
+  term: Neuron
+  short: Takes many inputs, multiplies each by a weight, adds them plus a bias, and gives one output.
+  more: In a conv layer, each pixel of each activation map is one neuron's output. AlexNet has about 650,000 neurons.
+  links:
+  - layer
+  - weights
+  - activation-map
+- id: layer
+  area: cnn
+  term: Layer
+  short: A group of neurons doing the same operation; its output is a tensor that feeds the next layer.
+  links:
+  - neuron
+  - tensor
+  - cnn
+- id: kernel
+  area: cnn
+  term: Kernel (filter)
+  short: A small grid of learned weights slid over the input; a conv layer's weights are its kernels plus one bias each.
+  more: My backbone's first layer has 64 kernels of 3 × 7 × 7, which is 9,408 weights. Fully-connected layers have weights that aren't kernels.
+  links:
+  - weights
+  - activation-map
+  - cnn
+  - small-kernels
+- id: activation-map
+  area: cnn
+  term: Activation map (feature map)
+  short: The output of one kernel slid over the whole input; it lights up where that kernel's pattern appears.
+  more: 'My backbone''s first layer turns a 144×256 frame into 64 maps of 72×128.'
+  links:
+  - kernel
+  - neuron
+  - backbone
+- id: hyperparameter
+  area: cnn
+  term: Hyperparameter
+  short: A setting I choose before training; parameters are the numbers training learns.
+  more: 'For a conv layer: kernel size, number of kernels, stride, padding. Output size = (input - kernel + 2 × padding) / stride + 1. For training: learning rate, batch size.'
+  links:
+  - weights
+  - stride
+  - padding
+  - optimizer
+- id: stride
+  area: cnn
+  term: Stride
+  short: How many pixels the kernel moves per step. Stride 2 halves the output size.
+  more: 'My backbone''s first layer: (144 - 7 + 2 × 3) / 2 + 1 = 72 rows.'
+  links:
+  - hyperparameter
+  - padding
+- id: padding
+  area: cnn
+  term: Padding
+  short: Extra border (usually zeros) added around the input so the kernel can reach the edges.
+  more: Without padding, a 3×3 kernel turns 64×64 into 62×62, as in CNN Explainer's first layer.
+  links:
+  - hyperparameter
+  - stride
+- id: max-pooling
+  area: cnn
+  term: Max pooling
+  short: Shrinks each activation map by keeping only the largest value in each small window. Has no parameters.
+  links:
+  - activation-map
+  - layer
+- id: fully-connected
+  area: cnn
+  term: Fully-connected layer
+  short: A layer where every input connects to every output with its own weight.
+  more: 'In AlexNet the 3 fully-connected layers hold 96% of the 61 million parameters, because nothing is reused: 9,216 inputs × 4,096 outputs ≈ 37.7 million weights in one layer.'
+  links:
+  - layer
+  - weights
+  - action-head
+- id: softmax
+  area: cnn
+  term: Softmax
+  short: Turns a list of scores into probabilities that add up to 1, one per class.
+  more: AlexNet's final layer is a 1000-way softmax, one probability per ImageNet class.
+  links:
+  - fully-connected
+- id: small-kernels
+  area: cnn
+  term: Small kernels, deep stacks
+  short: Small kernels classify better because I can stack more layers and learn more complex features.
+  more: Two stacked 3×3 layers see a 5×5 area with 18 weights per channel instead of 25, plus an extra ReLU. ResNet18 uses 3×3 everywhere except its first 7×7 layer.
+  links:
+  - kernel
+  - layer
+  - backbone

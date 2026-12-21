@@ -88,6 +88,12 @@ matter.
 
 - **Claude Code** - the power-user tricks that make the agent actually fast.
 
+**Robotics**
+
+- **[Robot learning, from motors to policies](/learn/robotics/)** - what I'm
+  learning building an SO-101 arm and teaching it with ACT: a map of every
+  concept in plain words, and a [quiz to practise them](/learn/robotics/practice/).
+
 ### Start with these three
 
 The three that are written, in the order that costs you the least backtracking.

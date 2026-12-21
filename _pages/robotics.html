@@ -1,0 +1,67 @@
+---
+permalink: "/learn/robotics/"
+layout: page
+title: "Robotics: what I'm learning"
+subtitle: Every concept from building an SO-101 arm to training it with ACT, in plain words, and how they connect.
+share-title: "Robotics knowledge map: from servo motors to ACT policies"
+share-description: "A map of robot-learning concepts I picked up building a low-cost SO-101 arm with LeRobot: motors and calibration, recording datasets, policies, ACT, training and testing. Each one explained in plain words, with a quiz to practise."
+css: ["/assets/css/robotics.css"]
+js: ["/assets/js/robotics.js"]
+---
+
+<p>I'm building a pair of SO-101 robot arms and teaching one of them to pick up an object by copying me. Along the way I kept meeting words I half understood: policy, action chunk, feature, normalisation. This page is where I keep them, one line each in my own words, and how each one connects to the others.</p>
+
+<p>Tap a concept to see what it means; its connections light up. When you have five minutes, <a href="/learn/robotics/practice/">practise them</a>.</p>
+
+<div class="rk-bar">
+  <input id="rk-search" type="search" placeholder="Search a concept" aria-label="Search concepts">
+  <a class="rk-btn" href="/learn/robotics/practice/">Practise</a>
+</div>
+
+<div class="rk-mapwrap">
+  <div class="rk-map" id="rk-map">
+    <svg id="rk-lines" aria-hidden="true"></svg>
+    {% for area in site.data.robotics.areas %}
+    <div class="rk-area" data-area="{{ area.id }}">
+      <h3><i class="rk-dot rk-{{ area.id }}"></i>{{ area.name }} <small>{{ area.sub }}</small></h3>
+      <div class="rk-chips">
+        {% assign cs = site.data.robotics.concepts | where: "area", area.id %}
+        {% for c in cs %}<button class="rk-chip rk-{{ area.id }}" data-id="{{ c.id }}">{{ c.term }}</button>{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <aside class="rk-detail" id="rk-detail" aria-live="polite">
+    <p class="rk-empty">Tap a concept to see what it means and what it connects to.</p>
+  </aside>
+</div>
+
+<h3>Ideas I'm exploring</h3>
+
+<div class="rk-ideas">
+{% for idea in site.data.robotics.ideas %}
+<div class="rk-idea">
+<h4>{{ idea.title }}</h4>
+<p class="rk-note">{{ idea.status }}</p>
+<p><strong>Thesis:</strong> {{ idea.thesis }}</p>
+<p><strong>First evidence:</strong> {{ idea.evidence }}</p>
+<p><strong>Related work:</strong></p>
+<ul>{% for r in idea.related %}<li><a href="{{ r.url }}">{{ r.title }}</a></li>{% endfor %}</ul>
+</div>
+{% endfor %}
+</div>
+
+<h3>All concepts</h3>
+
+<div class="rk-gloss">
+{% for area in site.data.robotics.areas %}
+<h4 id="area-{{ area.id }}">{{ area.name }}</h4>
+<dl>
+{% assign cs = site.data.robotics.concepts | where: "area", area.id %}
+{% for c in cs %}<dt id="{{ c.id }}">{{ c.term }}</dt><dd>{{ c.short }}{% if c.more %} {{ c.more }}{% endif %}</dd>
+{% endfor %}
+</dl>
+{% endfor %}
+</div>
+
+<script>window.ROBOTICS = {{ site.data.robotics | jsonify }};</script>
