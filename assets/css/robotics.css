@@ -70,3 +70,15 @@
 
 .rk-idea { border-left: 4px solid #008aff; padding: 4px 0 4px 16px; margin: 1rem 0 1.5rem; }
 .rk-idea h4 { margin: 0 0 .2rem; }
+
+.rk-journey { padding-left: 1.4rem; margin: 1rem 0 2rem; }
+.rk-stage { margin: 0 0 1.4rem; }
+.rk-stage h4 { margin: 0 0 .2rem; }
+.rk-status { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #eef2ff; color: #3b4fd8; vertical-align: middle; }
+.rk-steps { list-style: none; padding: 0; margin: .4rem 0 0; }
+.rk-steps li { position: relative; padding: 4px 0 4px 1.8rem; }
+.rk-steps li::before { content: ""; position: absolute; left: 0; top: .55em; width: 1rem; height: 1rem; border: 2px solid #999; border-radius: 4px; }
+.rk-steps li.done::before { background: #0e8174; border-color: #0e8174; }
+.rk-steps li.done::after { content: ""; position: absolute; left: .33rem; top: .7em; width: .35rem; height: .6rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.rk-steps .rk-note { display: block; font-size: 14px; color: #777; }
+.rk-stage > .rk-note { margin: .2rem 0 .3rem; }

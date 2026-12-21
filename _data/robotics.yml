@@ -28,6 +28,37 @@ areas:
 - id: cnn
   name: How a CNN sees
   sub: kernels, layers, parameters
+journey:
+- title: Learn from teleoperation
+  goal: Teach the arm one simple task by showing it, then measure how often it succeeds.
+  status: In progress
+  steps:
+  - text: Calibrate both arms and record a few demonstrations of one simple task, like picking up a cube and placing it in a bowl.
+    done: true
+    note: 2 episodes so far, 900 frames each, from the wrist camera.
+  - text: Collect 30 to 50 demonstrations of the same task, moving the object a little each time.
+  - text: Train ACT on this data and run it on the real arm.
+    note: 'So far: ACT trained for 1,500 steps on one episode and tested offline on the other, not yet on the arm.'
+  - text: Measure the success rate over 10 to 20 tries, then add demonstrations or change the conditions and see what improves.
+- title: Learn in simulation
+  goal: Train a policy without the real arm, then see what breaks when it moves to the real one.
+  status: Next
+  steps:
+  - text: Run MuJoCo and load a model of the arm, if a ready SO-ARM101 model exists.
+  - text: Make the simulated arm move to a chosen position, using inverse kinematics.
+    note: 'Inverse kinematics: from where I want the gripper to be, work out the joint angles that put it there.'
+  - text: Define a simple task in simulation, like reaching a point or pushing an object.
+  - text: Train a policy only in simulation, move it to the real arm, and write down where it fails.
+- title: A frontier model controls the arm
+  goal: Let a large vision-language model see the scene and decide the moves, and compare it with ACT.
+  status: Later
+  steps:
+  - text: Connect a camera and send the picture to a model, so it says what it sees and where the objects are.
+  - text: Give a command in plain language, like "pick up the cup", and turn it into a simple arm movement.
+  - text: 'Close the loop: the model sees the result, corrects itself and tries again.'
+  - text: Compare this approach with ACT on the same task, in success rate and time.
+  - text: Learn JEPA and try a JEPA world model, such as Meta's V-JEPA 2, to plan the arm's moves.
+    note: 'JEPA (Joint Embedding Predictive Architecture): a model that predicts what comes next as a summary vector instead of as pixels.'
 ideas:
 - title: A router between a cheap and an expensive policy
   status: Idea, with a first test on my own model

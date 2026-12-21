@@ -15,6 +15,22 @@ js: ["/assets/js/robotics.js"]
 
 <p>Tap a concept to see what it means; its connections light up. When you have five minutes, <a href="/learn/robotics/practice/">practise them</a>.</p>
 
+<h3>My path</h3>
+
+<ol class="rk-journey">
+{% for st in site.data.robotics.journey %}
+<li class="rk-stage">
+<h4>{{ st.title }} <span class="rk-status">{{ st.status }}</span></h4>
+<p class="rk-note">{{ st.goal }}</p>
+<ul class="rk-steps">
+{% for x in st.steps %}<li class="{% if x.done %}done{% endif %}">{{ x.text }}{% if x.note %} <span class="rk-note">{{ x.note }}</span>{% endif %}</li>
+{% endfor %}</ul>
+</li>
+{% endfor %}
+</ol>
+
+<h3>Concepts</h3>
+
 <div class="rk-bar">
   <input id="rk-search" type="search" placeholder="Search a concept" aria-label="Search concepts">
   <a class="rk-btn" href="/learn/robotics/practice/">Practise</a>
